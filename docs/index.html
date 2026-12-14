@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DiffRadius | Visual Git diff review for TypeScript and JavaScript</title>
+    <meta name="description" content="Trace the impact of a Git diff through TypeScript and JavaScript imports. Find new dependency cycles and review changes locally with DiffRadius." />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171b23" />
+    <link rel="canonical" href="https://nethangabrielb.github.io/diff-radius/" />
+    <meta property="og:url" content="https://nethangabrielb.github.io/diff-radius/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="DiffRadius | See what your Git diff affects" />
+    <meta property="og:description" content="Follow imports, find new cycles, and review TypeScript and JavaScript changes in dependency order." />
+    <meta property="og:image" content="https://nethangabrielb.github.io/diff-radius/images/unified.png" />
+    <meta property="og:image:alt" content="A DiffRadius dependency graph beside the Git diff for core.ts" />
+    <link rel="icon" href="mark.svg" />
+    <link rel="stylesheet" href="site.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header>
+      <strong translate="no"><img src="mark.svg" alt="" width="28" height="28" />DiffRadius</strong>
+      <nav aria-label="Project">
+        <a href="https://github.com/nethangabrielb/diff-radius">GitHub</a>
+        <a href="https://www.npmjs.com/package/diff-radius">npm</a>
+      </nav>
+    </header>
+    <main id="main">
+      <div class="intro">
+        <div>
+          <h1>See what your Git diff affects.</h1>
+          <p>DiffRadius maps changed TypeScript and JavaScript files to the code that imports them. Follow an arrow to the exact import line, or start with the diff.</p>
+        </div>
+        <div class="run">
+          <p>Run in your Git repository:</p>
+          <code translate="no">npx diff-radius</code>
+          <p>Requires Node.js 22.12+ and Git.</p>
+        </div>
+      </div>
+
+      <figure>
+        <fieldset>
+          <legend>Workbench screenshots</legend>
+          <label><input type="radio" name="view" checked /> Unified diff</label>
+          <label><input type="radio" name="view" id="split" /> Split diff</label>
+        </fieldset>
+        <a class="unified" href="images/unified.png">
+          <img src="images/unified.png" width="1440" height="817" fetchpriority="high" alt="Open full-size unified diff: the graph shows caller.ts importing core.ts, with additions and deletions together on the right." />
+        </a>
+        <a class="split" href="images/split.png">
+          <img src="images/split.png" width="1440" height="817" loading="lazy" alt="Open full-size split diff: the same dependency graph with old and new versions of core.ts side by side in dark mode." />
+        </a>
+        <figcaption>
+          <span><code>core.ts</code> changed. <code>caller.ts</code> imports it, and <code>top.ts</code> imports the caller. The dashed red arrows mark a new cycle.</span>
+          <span>Open the image for full size.</span>
+        </figcaption>
+      </figure>
+
+      <section aria-labelledby="review">
+        <h2 id="review">Review in dependency order</h2>
+        <div>
+          <p>Start with the files that other changes depend on. Press <kbd>j</kbd> and <kbd>k</kbd> to move between diffs, <kbd>r</kbd> to mark a file reviewed, or <kbd>/</kbd> to search for a file or changed export.</p>
+          <p>Expand the graph up to three hops to see downstream importers. Use <strong>Export PR</strong> to copy a Mermaid diagram and a Markdown risk summary into your pull request.</p>
+        </div>
+      </section>
+      <section aria-labelledby="compare">
+        <h2 id="compare">Choose a comparison</h2>
+        <div>
+          <p>By default, DiffRadius compares your working tree with <code>HEAD</code>, including staged and untracked source files.</p>
+          <dl>
+            <dt><code translate="no">npx diff-radius main</code></dt>
+            <dd>Compare with the local <code>main</code> branch.</dd>
+            <dt><code translate="no">npx diff-radius --staged</code></dt>
+            <dd>Review only staged changes.</dd>
+            <dt><code translate="no">npx diff-radius --watch</code></dt>
+            <dd>Refresh the graph as you edit.</dd>
+          </dl>
+          <p>The workbench opens in your browser on localhost. Your source stays on your machine. No account or telemetry.</p>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <span>DiffRadius · <a href="https://github.com/nethangabrielb/diff-radius/blob/main/LICENSE">MIT license</a></span>
+      <nav aria-label="Resources">
+        <a href="https://github.com/nethangabrielb/diff-radius/releases/latest">Release notes</a>
+        <a href="https://github.com/nethangabrielb/diff-radius#readme">Full guide</a>
+      </nav>
+    </footer>
+  </body>
+</html>

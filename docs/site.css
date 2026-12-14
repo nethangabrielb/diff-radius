@@ -1,0 +1,288 @@
+:root {
+  color-scheme: light;
+  --paper: #fff;
+  --ink: #1a2637;
+  --muted: #506075;
+  --rule: #dce2ea;
+  --accent: #1954be;
+  --canvas: #f6f8fb;
+  --rim: rgb(0 0 0 / 10%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #171b23;
+    --ink: #edf1fa;
+    --muted: #acb9cb;
+    --rule: #364052;
+    --accent: #91baff;
+    --canvas: #10141b;
+    --rim: rgb(255 255 255 / 10%);
+  }
+}
+
+body {
+  max-inline-size: 70rem;
+  margin: auto;
+  padding-inline: clamp(1rem, 5vw, 4rem);
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    1rem / 1.6 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+p,
+figure,
+fieldset,
+dd {
+  margin: 0;
+}
+
+h1,
+h2 {
+  text-wrap: balance;
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+}
+
+h1 {
+  font-size: clamp(2.25rem, 4.3vw, 3.5rem);
+}
+
+h2 {
+  font-size: 1.5rem;
+}
+
+p,
+dd,
+figcaption,
+footer {
+  color: var(--muted);
+  text-wrap: pretty;
+}
+
+p + p {
+  margin-block-start: 1rem;
+}
+
+code,
+kbd {
+  font:
+    0.94em / 1.5 ui-monospace,
+    Consolas,
+    monospace;
+  color: var(--ink);
+}
+
+kbd {
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 0.05em 0.4em;
+  background: var(--canvas);
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.skip {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  padding: 0.5rem;
+  background: var(--paper);
+}
+
+.skip:not(:focus) {
+  clip-path: inset(50%);
+}
+
+header,
+nav,
+header strong,
+footer,
+figcaption,
+.intro {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+}
+
+header,
+footer {
+  padding-block: 1rem;
+}
+
+header {
+  border-block-end: 1px solid var(--rule);
+}
+
+header strong {
+  font-size: 1.25rem;
+  letter-spacing: -0.04em;
+  gap: 0.5rem;
+}
+
+nav a,
+footer a,
+label {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+}
+
+.intro {
+  gap: 2rem;
+  padding-block: clamp(2rem, 5vw, 4rem) 2rem;
+}
+
+.intro > :first-child {
+  flex: 1 1 34rem;
+}
+
+h1 + p {
+  max-inline-size: 60ch;
+  font-size: 1.125rem;
+  margin-block-start: 1rem;
+}
+
+.run,
+footer,
+figcaption {
+  font-size: 0.9rem;
+}
+
+.run code {
+  display: block;
+  padding: 0.65rem 1rem;
+  margin-block: 0.4rem;
+  background: var(--canvas);
+  border-inline-start: 3px solid var(--accent);
+  font-size: 1.125rem;
+  user-select: all;
+}
+
+fieldset {
+  border: 0;
+  padding: 0;
+  min-inline-size: 0;
+  margin-block-end: 0.5rem;
+  font-size: 0.9375rem;
+}
+
+legend {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+label,
+input {
+  cursor: pointer;
+}
+
+label {
+  gap: 0.5rem;
+  margin-inline-end: 1rem;
+  font-weight: 550;
+}
+
+input {
+  margin: 0;
+  inline-size: 1rem;
+  block-size: 1rem;
+  accent-color: var(--accent);
+}
+
+figure a,
+figure img {
+  display: block;
+  border-radius: 8px;
+}
+
+figure img {
+  inline-size: 100%;
+  block-size: auto;
+  outline: 1px solid var(--rim);
+  outline-offset: -1px;
+  cursor: zoom-in;
+}
+
+figure:has(#split:checked) .unified,
+figure:not(:has(#split:checked)) .split {
+  display: none;
+}
+
+figcaption {
+  margin-block-start: 1rem;
+}
+
+figcaption span:first-child {
+  flex: 1 1 34rem;
+}
+
+figure,
+section {
+  padding-block-end: clamp(2rem, 5vw, 4rem);
+}
+
+section,
+footer {
+  border-block-start: 1px solid var(--rule);
+}
+
+section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 1rem 2rem;
+  padding-block-start: clamp(2rem, 5vw, 4rem);
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.75rem 1.5rem;
+  margin-block: 1.5rem;
+}
+
+@media (max-width: 56rem) {
+  section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 38rem) {
+  dl {
+    display: block;
+  }
+  dd + dt {
+    margin-block-start: 1rem;
+  }
+  .run {
+    flex: 1 1 100%;
+  }
+}
+
+@media (hover: hover) {
+  a:hover,
+  label:hover {
+    color: var(--ink);
+    text-decoration-thickness: 2px;
+  }
+  label:hover,
+  figure a:hover img {
+    color: var(--accent);
+    outline-color: var(--accent);
+  }
+}

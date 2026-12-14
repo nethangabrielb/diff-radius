@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" fill="none" stroke="#316bd5" stroke-width="3">
+  <title>DiffRadius</title>
+  <style>@media (prefers-color-scheme: dark) { svg { stroke: #91baff; } }</style>
+  <circle cx="6" cy="14" r="4"/>
+  <path d="M10 14Q15 14 19 6M10 14Q15 14 19 22"/>
+  <circle cx="22" cy="6" r="3"/>
+  <circle cx="22" cy="22" r="3"/>
+</svg>
