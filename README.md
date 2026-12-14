@@ -1,10 +1,21 @@
 # DiffRadius
 
-Review a TypeScript or JavaScript Git diff in dependency order. DiffRadius opens a local browser workbench showing changed files, their importers, and cycles introduced by the comparison. It reads Git and source files locally. There is no account, hosted analysis service, or telemetry.
+**See what your TypeScript or JavaScript changes could break.** DiffRadius turns a Git diff into an interactive map of changed files and their importers. Review dependencies before callers, spot new cycles, and export a Mermaid diagram and risk summary for your pull request.
+
+Analysis runs locally. No account, hosted service, or telemetry.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/split.png">
+  <img src="docs/images/unified.png" alt="DiffRadius showing two changed files, three importers, a new cycle, and the diff for core.ts">
+</picture>
+
+[Unified diff in light mode](docs/images/unified.png) · [Split diff in dark mode](docs/images/split.png)
 
 ## Install and run
 
-Use Git and **Node.js 22.12 or newer**. To build this checkout, use pnpm 10 (the workspace pins 10.33.0):
+Use Git and **Node.js 22.12 or newer**. After the first npm release, run `npx diff-radius` from the repository you want to review. Add `--watch` to refresh as files change.
+
+To try the release candidate before publication or build from source, use pnpm 10 (the workspace pins 10.33.0):
 
 ```sh
 # From the DiffRadius workspace root
@@ -18,8 +29,6 @@ node "$CLI" --watch
 ```
 
 The target must have a valid `HEAD` commit. You can start in a subdirectory. Open the printed `http://127.0.0.1:4321` URL if the browser doesn't open automatically. Press Ctrl+C in the terminal to stop the server.
-
-Once the CLI and its matching core package are published, `npx diff-radius` is the registry equivalent of `node "$CLI"`. Until then, use the local build above or the local tarballs below.
 
 ## Choose a comparison
 
@@ -107,3 +116,9 @@ pnpm add ./*.tgz
 ```
 
 Run that same absolute executable with `--no-open` from a Git checkout to exercise the packaged server. Use `pnpm add --offline ./*.tgz` if the required dependencies are already cached.
+
+See the [release checklist](RELEASING.md) for archive verification, publication order, and recovery.
+
+## License
+
+[MIT](LICENSE)
