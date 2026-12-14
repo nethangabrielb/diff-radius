@@ -6,6 +6,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 import type { BlastRadiusGraph, FileContentPayload } from "@diff-radius/core";
 import { expect, it, onTestFinished } from "vitest";
+import manifest from "../package.json" with { type: "json" };
 import * as cli from "../src/index.js";
 
 async function fixture() {
@@ -121,7 +122,7 @@ it("serves working graph and complete file snapshots from a nested cwd", async (
   await rm(path.join(cwd, "old.js"));
   const { json, url } = await start();
   expect(url).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
-  expect(await json("/api/health")).toEqual({ ok: true, version: "0.0.1" });
+  expect(await json("/api/health")).toEqual({ ok: true, version: manifest.version });
   expect(await json("/api/graph")).toMatchObject({
     mode: "working",
     maxDepth: 3,

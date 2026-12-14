@@ -1,6 +1,33 @@
 {
   "name": "@diff-radius/core",
-  "version": "0.0.1",
+  "version": "0.1.0",
+  "description": "Analyze Git diffs, TypeScript and JavaScript import graphs, and newly introduced dependency cycles.",
+  "license": "MIT",
+  "author": "DiffRadius contributors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nethangabrielb/diff-radius.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/nethangabrielb/diff-radius#readme",
+  "bugs": "https://github.com/nethangabrielb/diff-radius/issues",
+  "keywords": [
+    "typescript",
+    "javascript",
+    "git",
+    "dependency-graph",
+    "static-analysis",
+    "circular-dependencies"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      }
+    }
+  },
   "engines": {
     "node": ">=22.12.0"
   },

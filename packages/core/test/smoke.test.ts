@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { parseSync } from "oxc-parser";
 import { ResolverFactory } from "oxc-resolver";
 import { describe, expect, it } from "vitest";
+import manifest from "../package.json" with { type: "json" };
 import { CORE_VERSION, createEmptyBlastRadiusGraph } from "../src/index.js";
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
@@ -17,7 +18,7 @@ describe("@diff-radius/core smoke", () => {
       mode: "working",
     });
 
-    expect(CORE_VERSION).toBe("0.0.1");
+    expect(CORE_VERSION).toBe(manifest.version);
     expect(graph.maxDepth).toBe(3);
     expect(graph.nodes).toEqual([]);
     expect(graph.edges).toEqual([]);

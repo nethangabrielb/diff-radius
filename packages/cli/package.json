@@ -1,6 +1,29 @@
 {
   "name": "diff-radius",
-  "version": "0.0.1",
+  "version": "0.1.0",
+  "license": "MIT",
+  "author": "DiffRadius contributors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nethangabrielb/diff-radius.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://github.com/nethangabrielb/diff-radius#readme",
+  "bugs": "https://github.com/nethangabrielb/diff-radius/issues",
+  "keywords": [
+    "code-review",
+    "git",
+    "diff",
+    "blast-radius",
+    "dependency-graph",
+    "typescript",
+    "javascript",
+    "cli",
+    "mermaid"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Review TypeScript and JavaScript Git diffs in a local dependency graph.",
   "engines": {
     "node": ">=22.12.0"

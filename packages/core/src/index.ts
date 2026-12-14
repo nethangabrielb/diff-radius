@@ -1,3 +1,4 @@
+import manifest from "../package.json" with { type: "json" };
 import type { BlastRadiusGraph, DiffMode, HopLevel } from "./types.js";
 
 export { analyze } from "./analyze.js";
@@ -21,7 +22,7 @@ export type {
   HopLevel,
 } from "./types.js";
 
-export const CORE_VERSION = "0.0.1";
+export const CORE_VERSION = manifest.version;
 
 export function createEmptyBlastRadiusGraph(params: {
   repoRoot: string;
