@@ -1,5 +1,7 @@
 # DiffRadius
 
+[Website](https://nethangabrielb.github.io/diff-radius/) · [npm](https://www.npmjs.com/package/diff-radius) · [Release notes](https://github.com/nethangabrielb/diff-radius/releases/latest)
+
 **See what your TypeScript or JavaScript changes could break.** DiffRadius turns a Git diff into an interactive map of changed files and their importers. Review dependencies before callers, spot new cycles, and export a Mermaid diagram and risk summary for your pull request.
 
 Analysis runs locally. No account, hosted service, or telemetry.
@@ -13,31 +15,24 @@ Analysis runs locally. No account, hosted service, or telemetry.
 
 ## Install and run
 
-Use Git and **Node.js 22.12 or newer**. After the first npm release, run `npx diff-radius` from the repository you want to review. Add `--watch` to refresh as files change.
-
-To try the release candidate before publication or build from source, use pnpm 10 (the workspace pins 10.33.0):
+From a Git checkout with **Node.js 22.12 or newer**, run:
 
 ```sh
-# From the DiffRadius workspace root
-pnpm install --frozen-lockfile
-pnpm build
-CLI="$PWD/packages/cli/dist/index.js"
-
-# Run from the repository you want to review, not the tool's directory
-cd /path/to/your/repository
-node "$CLI" --watch
+npx diff-radius
 ```
+
+The [CLI on npm](https://www.npmjs.com/package/diff-radius) includes the web app. For programmatic analysis, use [@diff-radius/core](https://www.npmjs.com/package/@diff-radius/core).
 
 The target must have a valid `HEAD` commit. You can start in a subdirectory. Open the printed `http://127.0.0.1:4321` URL if the browser doesn't open automatically. Press Ctrl+C in the terminal to stop the server.
 
 ## Choose a comparison
 
 ```sh
-node "$CLI"                       # Working tree vs HEAD, including staged changes
-node "$CLI" main                  # Working tree vs the local main ref
-node "$CLI" HEAD~3 --max-depth 2  # Include changes since three commits ago
-node "$CLI" --staged              # Only what is in the index vs HEAD
-node "$CLI" --watch --no-open --port 4500
+npx diff-radius                       # Working tree vs HEAD, including staged changes
+npx diff-radius main                  # Working tree vs the local main ref
+npx diff-radius HEAD~3 --max-depth 2  # Include changes since three commits ago
+npx diff-radius --staged              # Only what is in the index vs HEAD
+npx diff-radius --watch --no-open --port 4500
 ```
 
 | Argument            | Effect                                                                                                                                     |
@@ -79,11 +74,13 @@ Working and base comparisons include non-ignored untracked source files. If `mai
 
 `packages/core` handles Git, parsing, resolution, graph analysis and export. `packages/cli` serves the API, events and built UI on loopback. `packages/web` is the React workbench. The root build compiles core and the web app before copying the web assets into the CLI's `dist/web`.
 
-Run checks in order from the workspace root:
+Use pnpm 10 (the workspace pins 10.33.0). Run `pnpm install --frozen-lockfile`, then run checks in order from the workspace root:
 
 ```sh
 pnpm typecheck && pnpm lint && pnpm test && pnpm build
 ```
+
+To try the local build, set `CLI="$PWD/packages/cli/dist/index.js"` in the workspace root, switch to the target checkout, then run `node "$CLI" --watch`.
 
 For iterative tests, run `pnpm test:watch`. Integration tests create temporary Git repositories from synthetic fixtures. To try UI changes against a real comparison, rebuild and restart the CLI from the target checkout. `--watch` watches the comparison, not the workbench source.
 

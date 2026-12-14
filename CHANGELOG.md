@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## [0.1.0](https://github.com/nethangabrielb/diff-radius/releases/tag/v0.1.0) (2026-12-14)
 
-First public release candidate for DiffRadius, a local Git review workbench for TypeScript and JavaScript.
+First public release of [DiffRadius on npm](https://www.npmjs.com/package/diff-radius/v/0.1.0), a local Git review workbench for TypeScript and JavaScript.
 
 - Compare the working tree, staged changes, or a local Git ref. Use `--watch` to refresh as files change.
 - Trace affected importers through three hops, including workspace imports, path aliases and re-exports.
