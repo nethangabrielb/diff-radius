@@ -30,6 +30,8 @@ export interface BlastRadiusNode {
   fileName: string;
   group: string;
   hop: HopLevel;
+  /** Distinct direct importer files outside the computed depth cap, present only when positive. */
+  omittedImporterCount?: number;
   status: FileChangeStatus;
   additions: number;
   deletions: number;
@@ -75,6 +77,8 @@ export interface BlastRadiusGraph {
   mode: DiffMode;
   generatedAt: string;
   maxDepth: HopLevel;
+  /** Distinct direct importer files beyond maxDepth, set on new graphs; absent on older snapshots. */
+  nextHopImporterCount?: number;
   nodes: BlastRadiusNode[];
   edges: BlastRadiusEdge[];
   cycles: CycleInfo[];

@@ -20,6 +20,7 @@ describe("@diff-radius/core smoke", () => {
 
     expect(CORE_VERSION).toBe(manifest.version);
     expect(graph.maxDepth).toBe(3);
+    expect(graph.nextHopImporterCount).toBe(0);
     expect(graph.nodes).toEqual([]);
     expect(graph.edges).toEqual([]);
     expect(graph.stats.totalNodes).toBe(0);

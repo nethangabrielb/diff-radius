@@ -22,6 +22,22 @@ export function radius(changed: string[], callers: Links, maxDepth: HopLevel) {
   return distances;
 }
 
+export function omittedImporters(hops: Map<string, HopLevel>, callers: Links, maxDepth: HopLevel) {
+  const total = new Set<string>();
+  const byFile = new Map<string, number>();
+  for (const [file, hop] of hops) {
+    if (hop !== maxDepth) continue;
+    let count = 0;
+    for (const caller of callers.get(file) ?? []) {
+      if (hops.has(caller)) continue;
+      count += 1;
+      total.add(caller);
+    }
+    if (count) byFile.set(file, count);
+  }
+  return { total: total.size, byFile };
+}
+
 // Iterative Tarjan: a long import chain must not exhaust the JavaScript call stack.
 export function components(graph: Links) {
   const index = new Map<string, number>();

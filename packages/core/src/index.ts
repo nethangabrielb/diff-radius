@@ -36,6 +36,7 @@ export function createEmptyBlastRadiusGraph(params: {
     mode: params.mode,
     generatedAt: new Date().toISOString(),
     maxDepth: params.maxDepth ?? 3,
+    nextHopImporterCount: 0,
     nodes: [],
     edges: [],
     cycles: [],

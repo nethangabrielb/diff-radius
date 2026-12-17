@@ -66,6 +66,23 @@ it("exports the complete analyzed graph, not a client depth projection", async (
   ).toBe(403);
 });
 
+it("exposes the next-hop lower bound in truncated graph and export payloads", async () => {
+  const { put, start } = await fixture();
+  await put("src/a.ts", "export default 2;");
+  const { json } = await start(["baseline", "--max-depth=0"]);
+  const graph = (await json("/api/graph")) as BlastRadiusGraph;
+  expect(graph).toMatchObject({
+    maxDepth: 0,
+    nextHopImporterCount: 1,
+    nodes: [{ id: "src/a.ts", hop: 0, omittedImporterCount: 1 }],
+  });
+  const exported = (await json("/api/export")) as Record<string, string>;
+  expect(exported.generatedAt).toBe(graph.generatedAt);
+  expect(exported.mermaid).toMatch(/^---\ntitle: At least 1 more importer beyond depth 0\n---\n/);
+  expect(exported.summary).toContain("| Risk summary (included through depth 0) | Count |");
+  expect(exported.summary).toContain("| More importers beyond depth 0 (at least) | 1 |");
+});
+
 it("matches graph and file fingerprints but rejects stale review identity for same-sized edits", async () => {
   const { put, start, git } = await fixture();
   await put("src/a.ts", "export default 2;");

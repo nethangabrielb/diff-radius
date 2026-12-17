@@ -1,5 +1,6 @@
 import type { BlastRadiusGraph } from "@diff-radius/core";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { DepthNotices } from "./Depth";
 import { Cycles, Export, Search } from "./Dialogs";
 import { useGraph } from "./data";
 import { Graph } from "./Graph";
@@ -76,6 +77,7 @@ function Workspace({
   switchTheme: () => void;
 }) {
   const [depth, setDepth] = useState(Math.min(graph.maxDepth, 1));
+  const maxDepthButton = useRef<HTMLButtonElement>(null);
   const [target, setTarget] = useState<Target>();
   const [marks, setMarks] = useState(() => restore(read(storage)));
   const [temporary, warn] = useState(false);
@@ -224,6 +226,7 @@ function Workspace({
               <div className="segments">
                 {[0, 1, 2, 3].map((d) => (
                   <button
+                    ref={d === graph.maxDepth ? maxDepthButton : undefined}
                     type="button"
                     key={d}
                     disabled={d > graph.maxDepth}
@@ -240,6 +243,14 @@ function Workspace({
                 ))}
               </div>
             </div>
+            <DepthNotices
+              graph={graph}
+              visible={view.nodes.length}
+              onShowDepth={(cap) => {
+                setDepth(cap);
+                maxDepthButton.current?.focus();
+              }}
+            />
           </div>
           <div className="canvas">
             {graph.nodes.length ? (
@@ -255,9 +266,6 @@ function Workspace({
           </div>
           <div className="bar legend wrap">
             <span>Importer → dependency</span>
-            <span>
-              {view.nodes.length} / {graph.nodes.length} visible
-            </span>
             {graph.cycles.length > 0 && (
               <button
                 type="button"

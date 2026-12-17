@@ -1,7 +1,7 @@
 import path from "node:path";
 import { dependencyPair } from "./dependencies.js";
 import { type Change, reviewKey, snapshots, source } from "./git.js";
-import { compare, components, links, order, radius } from "./graph.js";
+import { compare, components, links, omittedImporters, order, radius } from "./graph.js";
 import type { AnalyzeOptions, BlastRadiusGraph, CycleInfo, ExportedSymbol } from "./types.js";
 
 function modified(
@@ -64,6 +64,7 @@ export async function analyze(options: AnalyzeOptions): Promise<BlastRadiusGraph
   }
   const callers = links(edges, true);
   const hops = radius(changed, callers, maxDepth);
+  const omitted = omittedImporters(hops, callers, maxDepth);
   const cycles: CycleInfo[] = [];
   const membership = new Map<string, CycleInfo>();
   for (const nodes of groups) {
@@ -88,6 +89,7 @@ export async function analyze(options: AnalyzeOptions): Promise<BlastRadiusGraph
       const change = changes.get(file);
       const oldPath = change?.oldPath ?? file;
       const cycle = membership.get(file);
+      const omittedCount = omitted.byFile.get(file);
       return {
         id: file,
         reviewKey: reviewKey(
@@ -110,6 +112,7 @@ export async function analyze(options: AnalyzeOptions): Promise<BlastRadiusGraph
         isCycleMember: !!cycle,
         hasNewCycle: cycle?.status === "new",
         reviewOrder: positions.get(file) ?? null,
+        ...(omittedCount ? { omittedImporterCount: omittedCount } : {}),
       };
     });
   const visible = edges.filter((e) => hops.has(e.source) && hops.has(e.target));
@@ -125,6 +128,7 @@ export async function analyze(options: AnalyzeOptions): Promise<BlastRadiusGraph
     mode: options.mode,
     generatedAt: new Date().toISOString(),
     maxDepth,
+    nextHopImporterCount: omitted.total,
     nodes,
     edges: visible,
     cycles,

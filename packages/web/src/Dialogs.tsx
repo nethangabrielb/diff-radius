@@ -1,5 +1,6 @@
 import type { BlastRadiusGraph } from "@diff-radius/core";
 import { useEffect, useRef, useState } from "react";
+import { BeyondMessage } from "./Depth";
 import { copy, load, request } from "./data";
 import { search, type Target } from "./review";
 import { Dialog } from "./ui";
@@ -136,7 +137,7 @@ export function Export({ graph, close }: Props) {
       <div className="pad stack">
         <p>
           Files: {graph.nodes.length} · Includes all hops through depth {graph.maxDepth}, regardless
-          of the canvas filter.
+          of the canvas filter. <BeyondMessage graph={graph} period />
         </p>
         <div className="segments">
           {(["both", "mermaid", "summary"] as const).map((k) => (

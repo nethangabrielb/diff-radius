@@ -50,10 +50,10 @@ Working and base comparisons include non-ignored untracked source files. If `mai
 
 ## Review a change
 
-1. Start with **Hop 0** (changed files). Hop 1 contains direct importers; Hops 2 and 3 show downstream consumers. Arrows point **from importer to dependency**. Changing Depth only filters the view.
+1. Start with **Hop 0** (changed files). Hop 1 contains direct importers; Hops 2 and 3 show downstream consumers. Arrows point **from importer to dependency**. Changing Depth only filters the view to files already computed; the map bar reports how many files are hidden and offers **Show depth N** to reveal them. If direct importers remain beyond the CLI's depth cap, the bar also reports an at-least count and, below depth 3, how to rerun with `--max-depth 3`.
 2. Press `j` to open the first file in dependency order. Compare **Unified** and **Split** diffs or switch to **Full file**. Select an edge to jump to the import statement in the caller.
 3. Press `r` as you finish each file. Only changed files count toward progress. Marks are stored in browser local storage, keyed by repository, comparison, path and content. Editing the file invalidates its mark. A different browser or localhost port has separate storage.
-4. Inspect the cycle counts. Dashed red edges indicate newly introduced cycles. **Export PR** provides a Mermaid diagram and Markdown risk table for the entire computed graph, even if the view is filtered. Check paths before sharing.
+4. Inspect the cycle counts. Dashed red edges indicate newly introduced cycles. **Export PR** provides a Mermaid diagram and Markdown risk table for the entire computed graph, even if the view is filtered. When direct importers remain beyond the depth cap, the export modal, Mermaid title and risk table report the lower bound without adding hidden paths. Check paths before sharing.
 
 | Key       | Action                                       |
 | --------- | -------------------------------------------- |
@@ -67,7 +67,7 @@ Working and base comparisons include non-ignored untracked source files. If `mai
 - Scans `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, and `.cjs`. Dependency and output directories (`node_modules`, `dist`, `build`) are excluded. Config-only edits do not create review nodes. A clean or unsupported-only comparison shows **No TS or JS changes**.
 - Binary patches and snapshots containing NUL bytes are skipped. A deleted file opens its old source. Git-detected renames use the previous path for the old snapshot. A pure rename has no text diff; use **Full file**. An unstaged move to an untracked path can appear as a deletion and addition.
 - Import edges show possible impact, not runtime reachability. Static imports, re-exports and literal `require()` / `import()` calls are supported. Computed paths, bundler-specific resolution and external packages may be absent. Export changes are based on line overlap, not semantic API compatibility.
-- Cycles compare strongly connected groups of files, not every possible path through a group. The depth cap limits displayed impact, not the cost of reading and resolving both repository snapshots. Very large snapshots can exceed the Git adapter's 256 MiB per-command output limit.
+- Cycles compare strongly connected groups of files, not every possible path through a group. The depth cap limits computed impact, not the cost of reading and resolving both repository snapshots. When direct importers remain beyond that cap, DiffRadius reports the exact direct count on each cap file in the Inspector and an at-least count for the next hop in the map bar and exports, without expanding further. These counts add no hidden paths, though cycle metadata can still name members outside depth. A zero count means none were found at the next hop; older snapshots without the count make no claim. Very large snapshots can exceed the Git adapter's 256 MiB per-command output limit.
 - If startup fails, check the target checkout, `HEAD`, and any base ref. In watch mode, restore missing refs or files and let the CLI retry. **Refresh graph** retries the browser request. If a file no longer matches a fixed snapshot, restart the CLI or use `--watch`.
 
 ## Development

@@ -4,7 +4,13 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { expect, it, onTestFinished } from "vitest";
-import { analyze, getFileContent, toMermaid, toRiskSummary } from "../src/index.js";
+import {
+  analyze,
+  type BlastRadiusGraph,
+  getFileContent,
+  toMermaid,
+  toRiskSummary,
+} from "../src/index.js";
 
 async function repository(fixture = "basic-graph", extra: Record<string, string> = {}) {
   const cwd = await mkdtemp(path.join(tmpdir(), "radius test "));
@@ -46,7 +52,14 @@ const leaf = "src/leaf.ts";
 
 it("returns an empty review for clean, non-source and binary-only changes", async () => {
   const { working, put, git } = await repository();
-  const empty = { reviewOrder: [], nodes: [], edges: [], cycles: [], stats: { totalNodes: 0 } };
+  const empty = {
+    reviewOrder: [],
+    nodes: [],
+    edges: [],
+    cycles: [],
+    nextHopImporterCount: 0,
+    stats: { totalNodes: 0 },
+  };
   expect(await analyze(working)).toMatchObject(empty);
   await put("notes.md", "docs");
   await put("image.js", "\0binary");
@@ -347,7 +360,26 @@ it("classifies SCCs across the full snapshot and marks only edges within new cyc
       .sort(),
   ).toEqual(["x.ts", "y.ts"]);
   expect(graph.reviewOrder).toEqual(["x.ts", "y.ts", "src/a.ts"]);
-  expect((await analyze({ ...working, maxDepth: 0 })).stats.existingCycleCount).toBe(1);
+  const partial = await analyze({ ...working, maxDepth: 0 });
+  expect(partial.stats.existingCycleCount).toBe(1);
+  expect(partial.nodes.map((n) => n.id)).toEqual(["src/a.ts", "x.ts", "y.ts"]);
+  expect(partial.nodes.find((n) => n.id === "src/b.ts")).toBeUndefined();
+  expect(partial.cycles).toMatchObject([
+    { nodes: ["src/a.ts", "src/b.ts"], status: "existing" },
+    { nodes: ["x.ts", "y.ts"], status: "new" },
+  ]);
+  expect(partial.nodes.find((n) => n.id === "src/a.ts")).toMatchObject({
+    hop: 0,
+    omittedImporterCount: 1,
+    isCycleMember: true,
+    hasNewCycle: false,
+  });
+  expect(partial.nextHopImporterCount).toBe(1);
+  expect(partial.edges.map((e) => `${e.source}->${e.target}`).sort()).toEqual([
+    "src/a.ts->x.ts",
+    "x.ts->y.ts",
+    "y.ts->x.ts",
+  ]);
   const diagram = toMermaid(graph);
   expect(diagram).toContain("flowchart LR");
   expect(diagram).toContain("subgraph");
@@ -379,4 +411,181 @@ it("resolves workspace entrypoints, literal calls and mixed JS/TS extensions wit
   expect(graph.edges).toContainEqual(
     expect.objectContaining({ source: "c.jsx", importedSymbols: ["default", "*"] }),
   );
+});
+
+it("counts exact next-hop importers at the depth cap without expanding or serializing hidden files", async () => {
+  const { working, put, read } = await repository("basic-graph", {
+    "left.ts": "import './src/leaf';",
+    "right.ts": "import './src/leaf';",
+    "shared.ts": "import './left';\nimport './right';\nimport './left';",
+    "solo.ts": "import './shared';",
+    "consumer2.ts": "import './src/barrel';",
+  });
+  await put(leaf, (await read(leaf)).replace("toFixed(2)", "toFixed(3)"));
+  const depth0 = await analyze({ ...working, maxDepth: 0 });
+  expect(depth0.nextHopImporterCount).toBe(3);
+  expect(depth0.nodes).toMatchObject([{ id: leaf, hop: 0, omittedImporterCount: 3 }]);
+  expect(depth0.edges).toEqual([]);
+  expect(JSON.stringify(depth0)).not.toContain("shared.ts");
+  expect(JSON.stringify(depth0)).not.toContain("solo.ts");
+  const depth1 = await analyze({ ...working, maxDepth: 1 });
+  expect(depth1.nextHopImporterCount).toBe(3);
+  expect(
+    depth1.nodes.filter((n) => n.omittedImporterCount).map((n) => [n.id, n.omittedImporterCount]),
+  ).toEqual([
+    ["left.ts", 1],
+    ["right.ts", 1],
+    ["src/barrel.ts", 2],
+  ]);
+  expect(JSON.stringify(depth1)).not.toContain("shared.ts");
+  expect(JSON.stringify(depth1)).not.toContain("consumer2.ts");
+  const depth2 = await analyze({ ...working, maxDepth: 2 });
+  expect(depth2.nextHopImporterCount).toBe(1);
+  expect(depth2.nodes.find((n) => n.id === "shared.ts")?.omittedImporterCount).toBe(1);
+  expect(depth2.nodes.some((n) => n.id === "solo.ts")).toBe(false);
+  expect(depth2.nodes.find((n) => n.id === "left.ts")).not.toHaveProperty("omittedImporterCount");
+  const depth3 = await analyze({ ...working, maxDepth: 3 });
+  expect(depth3.nextHopImporterCount).toBe(0);
+  expect(depth3.nodes.find((n) => n.id === "solo.ts")).toMatchObject({ hop: 3 });
+  expect(depth3.nodes.every((n) => !("omittedImporterCount" in n))).toBe(true);
+});
+
+it("counts shared callers once across multiple changed roots at depth zero", async () => {
+  const { working, put } = await repository("basic-graph", {
+    "a.ts": "import './src/leaf';",
+    "b.ts": "import './src/consumer';",
+    "cross.ts": "import './src/leaf';\nimport './src/consumer';",
+  });
+  await put(leaf, "export const leaf = 1;");
+  await put("src/consumer.ts", "import '@/barrel';\nexport const consumer = 2;");
+  const depth0 = await analyze({ ...working, maxDepth: 0 });
+  expect(depth0.nextHopImporterCount).toBe(4);
+  expect(depth0.nodes).toMatchObject([
+    { id: "src/consumer.ts", hop: 0, omittedImporterCount: 2 },
+    { id: leaf, hop: 0, omittedImporterCount: 3 },
+  ]);
+  const depth1 = await analyze({ ...working, maxDepth: 1 });
+  expect(depth1.nextHopImporterCount).toBe(0);
+  expect(depth1.nodes.every((n) => !("omittedImporterCount" in n))).toBe(true);
+});
+
+it("does not count callers already in the radius by a same or shorter path", async () => {
+  const { working, put, read } = await repository("basic-graph", {
+    "cross.ts": "import './src/consumer';\nimport './src/leaf';",
+  });
+  await put(leaf, (await read(leaf)).replace("toFixed(2)", "toFixed(3)"));
+  const graph = await analyze({ ...working, maxDepth: 2 });
+  expect(graph.nodes.find((n) => n.id === "cross.ts")?.hop).toBe(1);
+  expect(graph.nodes.find((n) => n.id === "src/consumer.ts")?.hop).toBe(2);
+  expect(graph.nodes.find((n) => n.id === "src/consumer.ts")).not.toHaveProperty(
+    "omittedImporterCount",
+  );
+  expect(graph.nextHopImporterCount).toBe(0);
+});
+
+it("does not count self or cycle edges already inside the computed radius", async () => {
+  const { working, put, read } = await repository("cycle-graph");
+  await put("src/a.ts", `${await read("src/a.ts")}\n// changed a`);
+  await put("src/b.ts", `${await read("src/b.ts")}\n// changed b`);
+  const graph = await analyze({ ...working, maxDepth: 0 });
+  expect(graph.nextHopImporterCount).toBe(0);
+  expect(graph.nodes.every((n) => !("omittedImporterCount" in n))).toBe(true);
+  expect(graph.cycles).toMatchObject([{ nodes: ["src/a.ts", "src/b.ts"], status: "existing" }]);
+});
+
+it("does not count a self edge as an omitted importer", async () => {
+  const { working, put } = await repository("basic-graph", {
+    "loop.ts": "import './loop';\nexport const loop = 1;",
+  });
+  await put("loop.ts", "import './loop';\nexport const loop = 2;");
+  const graph = await analyze({ ...working, maxDepth: 0 });
+  expect(graph.nodes.map((n) => n.id)).toEqual(["loop.ts"]);
+  expect(graph.nextHopImporterCount).toBe(0);
+  expect(graph.nodes[0]).not.toHaveProperty("omittedImporterCount");
+});
+
+it("counts next-hop callers through deleted history edges", async () => {
+  const { working } = await repository();
+  await rm(path.join(working.cwd, leaf));
+  const depth0 = await analyze({ ...working, maxDepth: 0 });
+  expect(depth0.nextHopImporterCount).toBe(1);
+  expect(depth0.nodes).toMatchObject([
+    { id: leaf, status: "deleted", hop: 0, omittedImporterCount: 1 },
+  ]);
+  const depth1 = await analyze({ ...working, maxDepth: 1 });
+  expect(depth1.nextHopImporterCount).toBe(1);
+  expect(depth1.nodes.find((n) => n.id === "src/barrel.ts")).toMatchObject({
+    hop: 1,
+    omittedImporterCount: 1,
+  });
+});
+
+it("counts next-hop callers through renamed history edges", async () => {
+  const { working, git } = await repository();
+  const moved = "src/new leaf.ts";
+  await git("mv", leaf, moved);
+  const graph = await analyze({ ...working, maxDepth: 0 });
+  expect(graph.nextHopImporterCount).toBe(1);
+  expect(graph.nodes).toMatchObject([
+    { id: moved, status: "renamed", hop: 0, omittedImporterCount: 1 },
+  ]);
+});
+
+it("counts only the next hop beyond depth three without adding deeper files", async () => {
+  const { working, put, read } = await repository("basic-graph", {
+    "view.tsx": "import './src/consumer';",
+    "far.mjs": "import './view';",
+    "beyond.ts": "import './far';",
+  });
+  await put(leaf, (await read(leaf)).replace("toFixed(2)", "toFixed(3)"));
+  const graph = await analyze(working);
+  expect(graph.maxDepth).toBe(3);
+  expect(graph.nodes.map((n) => [n.id, n.hop])).toEqual([
+    [leaf, 0],
+    ["src/barrel.ts", 1],
+    ["src/consumer.ts", 2],
+    ["view.tsx", 3],
+  ]);
+  expect(graph.nodes.find((n) => n.id === "view.tsx")?.omittedImporterCount).toBe(1);
+  expect(graph.nextHopImporterCount).toBe(1);
+  expect(JSON.stringify(graph)).not.toContain("far.mjs");
+  expect(JSON.stringify(graph)).not.toContain("beyond.ts");
+});
+
+it("labels truncated Mermaid and risk summaries with the computed cap and lower bound", async () => {
+  const { working, put, read } = await repository("basic-graph", {
+    "hidden-one.ts": "import './src/leaf';",
+    "hidden-two.ts": "import './src/leaf';\nimport './src/barrel';",
+    "consumer2.ts": "import './src/barrel';",
+  });
+  await put(leaf, (await read(leaf)).replace("toFixed(2)", "toFixed(3)"));
+  const depth0 = await analyze({ ...working, maxDepth: 0 });
+  expect(depth0.nextHopImporterCount).toBe(3);
+  expect(toMermaid(depth0)).toMatch(
+    /^---\ntitle: At least 3 more importers beyond depth 0\n---\nflowchart LR\n/,
+  );
+  const summary0 = toRiskSummary(depth0);
+  expect(summary0).toMatch(/^\| Risk summary \(included through depth 0\) \| Count \|/);
+  expect(summary0).toContain("| Direct importers | 0 |");
+  expect(summary0).toContain("| More importers beyond depth 0 (at least) | 3 |");
+  expect(summary0).not.toContain("hidden-one.ts");
+  const depth1 = await analyze({ ...working, maxDepth: 1 });
+  expect(depth1.nextHopImporterCount).toBe(2);
+  const mermaid1 = toMermaid(depth1);
+  expect(mermaid1).toMatch(
+    /^---\ntitle: At least 2 more importers beyond depth 1\n---\nflowchart LR\n/,
+  );
+  expect(mermaid1.endsWith(toMermaid({ ...depth1, nextHopImporterCount: 0 }))).toBe(true);
+  expect(mermaid1).not.toContain("consumer");
+  expect(toRiskSummary(depth1)).toContain("| More importers beyond depth 1 (at least) | 2 |");
+  const done = await analyze({ ...working, maxDepth: 3 });
+  expect(done.nextHopImporterCount).toBe(0);
+  expect(toMermaid(done).startsWith("flowchart LR\n")).toBe(true);
+  expect(toMermaid(done)).not.toContain("title:");
+  expect(toRiskSummary(done).startsWith("| Risk summary | Count |\n")).toBe(true);
+  expect(toRiskSummary(done)).not.toContain("beyond");
+  const legacy: BlastRadiusGraph = { ...depth1 };
+  delete legacy.nextHopImporterCount;
+  expect(toMermaid(legacy)).toBe(toMermaid({ ...depth1, nextHopImporterCount: 0 }));
+  expect(toRiskSummary(legacy)).toBe(toRiskSummary({ ...depth1, nextHopImporterCount: 0 }));
 });

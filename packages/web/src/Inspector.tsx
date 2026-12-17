@@ -1,5 +1,6 @@
 import type { BlastRadiusGraph, BlastRadiusNode, FileContentPayload } from "@diff-radius/core";
 import { lazy, Suspense, useEffect, useState } from "react";
+import { fileBeyondLabel } from "./Depth";
 import { fileUrl, load, type Mode, request, verify } from "./data";
 import { follow, type Target } from "./review";
 import { Boundary, Delta } from "./ui";
@@ -105,6 +106,7 @@ export function Inspector({
     );
   }, [url, filePath, reviewKey, attempt]);
   const links = graph.edges.filter((e) => e.source === node.id || e.target === node.id);
+  const omittedNote = fileBeyondLabel(node.omittedImporterCount ?? 0, node.hop);
   return (
     <>
       <div className="bar">
@@ -163,6 +165,7 @@ export function Inspector({
             </details>
           )}
         </div>
+        {omittedNote && <p className="muted depth-note">{omittedNote}</p>}
         {node.modifiedExports.length > 0 && (
           <div className="exports">
             Modified exports · {node.modifiedExports.map((s) => s.name).join(", ")}

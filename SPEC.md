@@ -80,6 +80,7 @@ Pure analysis engine with no HTTP server or browser dependencies.
    - Marks directly modified/added/deleted TS/JS files as **Hop 0**.
    - Intersects modified diff line ranges with exported symbol ranges to identify `modifiedExports` per Hop 0 file.
    - Runs reverse BFS along importer edges up to `maxDepth` (default `3`), assigning shortest hop distance (`1`, `2`, `3`) to downstream files.
+   - After BFS completes, counts distinct direct importer files of files at the depth cap that are outside the computed radius: once globally (`nextHopImporterCount`) and per cap file when positive (`omittedImporterCount`). Only the next hop is counted, never transitive expansion. The global count is an at-least lower bound beyond the cap; the per-file count is exact. Hops, nodes/edges, stats, review order and cycle metadata stay full; cycle metadata can still name members outside depth, and the new counts add no hidden paths. Absence of the new fields in older snapshots means unknown.
    - Tracks which imported specifiers/symbols connect each edge and records exact 1-based `importLine` positions so clicking an edge jumps straight to the import statement.
 4. **Cycle Diffing (Tarjan's SCC):**
    - Runs Tarjan's strongly connected components algorithm on the `HEAD`/working dependency graph and compares against the `<base>` dependency graph.
@@ -89,6 +90,7 @@ Pure analysis engine with no HTTP server or browser dependencies.
    - Breaks ties and cycles deterministically by in-degree, hop impact, and lexicographical path.
 6. **Mermaid & Risk Summary Generator:**
    - Emits a clean `flowchart LR` Mermaid diagram grouped by package/folder, highlighting Hop 0 changes and newly introduced cycles, paired with a concise Markdown risk summary table.
+   - Preserves that output exactly when the computed graph is not truncated. When `nextHopImporterCount > 0`, Mermaid gets a YAML `title` before `flowchart LR` stating "At least N more importer(s) beyond depth D" (fixed words and numbers only; no paths or synthetic nodes/edges), and the risk table scopes its header to the included graph with an extra beyond-depth row.
 
 ### 4.2 `packages/cli` (`diff-radius`)
 
@@ -107,6 +109,7 @@ Pure analysis engine with no HTTP server or browser dependencies.
 - **Layout:** 60/40 split-pane review workspace:
   - **Top Bar:** Repo/diff summary, depth selector (`0 / 1 / 2 / 3`, default `1`), quick search (`/`), reviewed progress counter (`4 / 12 reviewed`), Export PR Mermaid button, and Light/Dark toggle (light-first default).
   - **Left Pane (60%):** Interactive blast-radius graph with left-to-right ELK layered layout grouped by workspace package or top-level folder. Compact node cards show filename, hop badge, `+add / -del`, modified export count, and reviewed checkmark. Dashed red edge styling is reserved exclusively for newly introduced cycles.
+  - **Depth visibility:** The map bar reports how many computed files the depth filter hides and offers **Show depth N**, which reveals the graph and moves focus to the depth cap button. When `nextHopImporterCount > 0`, it also states "At least N more importers beyond depth D" with `--max-depth 3` rerun help only below depth 3. Clean, exhausted and legacy unknown snapshots stay quiet. Cap cards mark their hop badge and the Inspector shows the exact per-file direct importer count even without links. The visible/total legend ratio is removed. Export modal copy mentions the cap and lower bound only for truncated graphs.
   - **Right Pane (40%):** Slide-over diff & file drawer powered by `@pierre/diffs` with split/unified toggle, inline word diffs, and full-file view with highlighted import lines for Hop 1+ nodes or edge clicks.
 - **Keyboard-First Review Loop:**
   - `j` / `k`: Step forward/backward through Hop 0 files in topological order and auto-focus the active node.
@@ -124,10 +127,12 @@ All shared types live in `packages/core/src/types.ts`:
 - `HopLevel`: `0 | 1 | 2 | 3`
 - `FileChangeStatus`: `'modified' | 'added' | 'deleted' | 'renamed' | 'unchanged'`
 - `ExportedSymbol`: `{ name: string; kind: 'function' | 'class' | 'variable' | 'type' | 'interface' | 'enum' | 'default' | 'reexport'; startLine: number; endLine: number; modified: boolean }`
-- `BlastRadiusNode`: `{ id: string; filePath: string; fileName: string; group: string; hop: HopLevel; status: FileChangeStatus; additions: number; deletions: number; modifiedExports: ExportedSymbol[]; isCycleMember: boolean; hasNewCycle: boolean; reviewOrder: number | null }`
+- `BlastRadiusNode`: `{ id: string; filePath: string; fileName: string; group: string; hop: HopLevel; status: FileChangeStatus; additions: number; deletions: number; modifiedExports: ExportedSymbol[]; isCycleMember: boolean; hasNewCycle: boolean; reviewOrder: number | null; omittedImporterCount?: number }`
 - `BlastRadiusEdge`: `{ id: string; source: string; target: string; importedSymbols: string[]; importLine: number; isTypeOnly: boolean; isReexport: boolean; isNewCycle: boolean }`
 - `CycleInfo`: `{ id: string; nodes: string[]; status: 'new' | 'existing' }`
-- `BlastRadiusGraph`: `{ repoRoot: string; baseRef: string; mode: DiffMode; generatedAt: string; maxDepth: HopLevel; nodes: BlastRadiusNode[]; edges: BlastRadiusEdge[]; cycles: CycleInfo[]; reviewOrder: string[]; stats: BlastRadiusStats }`
+- `BlastRadiusGraph`: `{ repoRoot: string; baseRef: string; mode: DiffMode; generatedAt: string; maxDepth: HopLevel; nextHopImporterCount?: number; nodes: BlastRadiusNode[]; edges: BlastRadiusEdge[]; cycles: CycleInfo[]; reviewOrder: string[]; stats: BlastRadiusStats }`
+
+`nextHopImporterCount` is always set by current `analyze` and `createEmptyBlastRadiusGraph` (including `0`) and counts distinct direct importer files beyond `maxDepth`, next hop only. These counts add no hidden paths, while cycle metadata can still name members outside depth. `omittedImporterCount` appears only when positive on cap nodes and is exact for that file. Older graphs omit both fields; absence means unknown, not exhausted.
 
 ---
 

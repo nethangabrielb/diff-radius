@@ -267,6 +267,35 @@ footer.bar [aria-pressed="true"] {
   min-height: 40px;
   padding-block: 4px;
 }
+.depth-notes {
+  flex: 1 1 100%;
+  justify-content: flex-start;
+  gap: 4px 14px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.depth-notes > span {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.depth-notes button {
+  min-height: 26px;
+  padding: 2px 8px;
+  color: var(--focus);
+}
+.depth-notes code {
+  font-family: var(--mono);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.depth-note {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
 .good {
   color: var(--good);
 }
@@ -624,8 +653,7 @@ dialog input {
     border-inline-start: none;
     border-top: 1px solid var(--rule);
   }
-  .expand,
-  .legend > span:nth-child(2) {
+  .expand {
     display: none;
   }
   .legend {

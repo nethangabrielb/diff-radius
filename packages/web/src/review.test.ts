@@ -1,5 +1,15 @@
-import type { BlastRadiusEdge, BlastRadiusNode } from "@diff-radius/core";
+import type {
+  BlastRadiusEdge,
+  BlastRadiusGraph,
+  BlastRadiusNode,
+  HopLevel,
+} from "@diff-radius/core";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
+import { DepthNotices } from "./Depth";
+import { Export } from "./Dialogs";
+import { Inspector } from "./Inspector";
 import * as review from "./review";
 
 const nodes: BlastRadiusNode[] = ["lib/z.ts", "app/z.ts", "app/b.ts", "test/c.ts", "test/d.ts"].map(
@@ -107,4 +117,186 @@ it("protects input, modal and modified keystrokes", () => {
     expect(review.shortcut({ key }, false, true)).toBeUndefined();
     expect(review.shortcut({ key, ctrlKey: true }, false, false)).toBeUndefined();
   }
+});
+
+function displayNode(id: string, hop: HopLevel, omitted?: number): BlastRadiusNode {
+  const base: BlastRadiusNode = {
+    id,
+    filePath: id,
+    fileName: id,
+    group: "root",
+    hop,
+    status: hop ? "unchanged" : "modified",
+    additions: 1,
+    deletions: 1,
+    modifiedExports: [],
+    isCycleMember: false,
+    hasNewCycle: false,
+    reviewKey: id,
+    reviewOrder: hop ? null : 1,
+  };
+  return omitted ? { ...base, omittedImporterCount: omitted } : base;
+}
+
+function displayGraph(
+  nodes: BlastRadiusNode[],
+  maxDepth: HopLevel,
+  nextHopImporterCount?: number,
+): BlastRadiusGraph {
+  const base: BlastRadiusGraph = {
+    repoRoot: "/fixture",
+    baseRef: "HEAD",
+    mode: "working",
+    generatedAt: "2026-01-01",
+    maxDepth,
+    nodes,
+    edges: [],
+    cycles: [],
+    reviewOrder: nodes.filter((n) => !n.hop).map((n) => n.id),
+    stats: {
+      totalNodes: nodes.length,
+      hop0Count: nodes.filter((n) => n.hop === 0).length,
+      hop1Count: nodes.filter((n) => n.hop === 1).length,
+      hop2Count: nodes.filter((n) => n.hop === 2).length,
+      hop3Count: nodes.filter((n) => n.hop === 3).length,
+      newCycleCount: 0,
+      existingCycleCount: 0,
+      modifiedExportCount: 0,
+    },
+  };
+  return nextHopImporterCount === undefined ? base : { ...base, nextHopImporterCount };
+}
+
+function renderNotices(graph: BlastRadiusGraph, visible: number) {
+  return renderToStaticMarkup(
+    createElement(DepthNotices, { graph, visible, onShowDepth: () => {} }),
+  );
+}
+
+function renderInspector(node: BlastRadiusNode, graph: BlastRadiusGraph) {
+  return renderToStaticMarkup(
+    createElement(Inspector, {
+      graph,
+      node,
+      active: { id: node.id },
+      mode: "full",
+      change: () => {},
+      dark: false,
+      wide: false,
+      expand: () => {},
+      close: () => {},
+      marked: false,
+      mark: () => {},
+      prev: undefined,
+      next: undefined,
+      open: () => {},
+    }),
+  );
+}
+
+it("renders filtered and beyond-depth causes independently and together", () => {
+  const both = renderNotices(
+    displayGraph([displayNode("a", 0), displayNode("b", 1), displayNode("c", 1)], 1, 3),
+    1,
+  );
+  expect(both).toContain('role="status"');
+  expect(both).toContain("2 files hidden by depth");
+  expect(both).toContain("Show depth 1");
+  expect(both).toContain("At least 3 more importers beyond depth 1");
+  expect(both).toContain("Rerun with");
+  expect(both).toContain("--max-depth 3");
+  const hiddenOnly = renderNotices(
+    displayGraph(
+      [displayNode("a", 0), displayNode("b", 1), displayNode("c", 2), displayNode("d", 3)],
+      3,
+      0,
+    ),
+    2,
+  );
+  expect(hiddenOnly).toContain("2 files hidden by depth");
+  expect(hiddenOnly).toContain("Show depth 3");
+  expect(hiddenOnly).not.toContain("At least");
+  expect(hiddenOnly).not.toContain("--max-depth 3");
+});
+
+it("keeps capped notices free of rerun help and handles frontier-only lower bounds", () => {
+  const cappedBoth = renderNotices(
+    displayGraph(
+      [displayNode("a", 0), displayNode("b", 1), displayNode("c", 2), displayNode("d", 3)],
+      3,
+      2,
+    ),
+    2,
+  );
+  expect(cappedBoth).toContain("2 files hidden by depth");
+  expect(cappedBoth).toContain("Show depth 3");
+  expect(cappedBoth).toContain("At least 2 more importers beyond depth 3");
+  expect(cappedBoth).not.toContain("Rerun with");
+  const cap = renderNotices(displayGraph([displayNode("a", 0), displayNode("b", 1)], 3, 1), 1);
+  expect(cap).toContain("1 file hidden by depth");
+  expect(cap).toContain("Show depth 3");
+  expect(cap).toContain("At least 1 more importer beyond depth 3");
+  expect(cap).not.toContain("1 more importers");
+  expect(cap).not.toContain("--max-depth 3");
+  const frontier = renderNotices(displayGraph([displayNode("a", 0)], 2, 1), 1);
+  expect(frontier).toContain("At least 1 more importer beyond depth 2");
+  expect(frontier).not.toContain("hidden by depth");
+  expect(frontier).toContain("Rerun with");
+});
+
+it("keeps clean, exhausted and legacy unknown graphs quiet", () => {
+  expect(renderNotices(displayGraph([], 3, 0), 0)).toBe("");
+  expect(renderNotices(displayGraph([displayNode("a", 0), displayNode("b", 1)], 3, 0), 2)).toBe("");
+  const legacy = displayGraph([displayNode("a", 0), displayNode("b", 1)], 3);
+  expect(renderNotices(legacy, 1)).toContain("1 file hidden by depth");
+  expect(renderNotices(legacy, 1)).not.toContain("At least");
+  expect(renderNotices(legacy, 1)).not.toContain("beyond depth");
+  expect(renderNotices(legacy, 2)).toBe("");
+  const frontier = displayGraph([displayNode("a", 0)], 2, 1);
+  expect(renderNotices(frontier, 1)).toContain("At least 1 more importer beyond depth 2");
+  expect(renderNotices(frontier, 1)).not.toContain("hidden by depth");
+  expect(renderNotices({ ...frontier, nextHopImporterCount: 0 }, 1)).toBe("");
+});
+
+it("shows exact per-file importer counts without links", () => {
+  const node = displayNode("a.ts", 0, 2);
+  const depth0 = displayGraph([node], 0, 2);
+  const inspector = renderInspector(node, depth0);
+  expect(inspector).toContain("2 direct importers outside depth 0");
+  expect(inspector).not.toContain("At least");
+  expect(inspector).not.toContain("not computed");
+  expect(inspector).not.toContain("Connections");
+  const single = displayNode("a.ts", 0, 1);
+  const singular = renderInspector(single, displayGraph([single], 0, 1));
+  expect(singular).toContain("1 direct importer outside depth 0");
+  expect(singular).not.toContain("1 direct importers");
+  const plainNode = displayNode("a.ts", 0);
+  const plain = renderInspector(plainNode, displayGraph([plainNode], 0, 0));
+  expect(plain).not.toContain("outside depth");
+});
+
+it("updates export copy only when truncated and keeps rerun help below depth 3", () => {
+  const truncated = renderToStaticMarkup(
+    createElement(Export, { graph: displayGraph([displayNode("a", 0)], 1, 2), close: () => {} }),
+  );
+  expect(truncated).toContain("Includes all hops through depth 1");
+  expect(truncated).toContain("At least 2 more importers beyond depth 1");
+  expect(truncated).toContain("Rerun with");
+  expect(truncated).toContain("--max-depth 3");
+  const capped = renderToStaticMarkup(
+    createElement(Export, { graph: displayGraph([displayNode("a", 0)], 3, 2), close: () => {} }),
+  );
+  expect(capped).toContain("At least 2 more importers beyond depth 3");
+  expect(capped).not.toContain("Rerun with");
+  const done = renderToStaticMarkup(
+    createElement(Export, { graph: displayGraph([displayNode("a", 0)], 3, 0), close: () => {} }),
+  );
+  expect(done).toContain("Includes all hops through depth 3, regardless of the canvas filter.");
+  expect(done).not.toContain("At least");
+  expect(done).not.toContain("beyond depth");
+  const legacy = renderToStaticMarkup(
+    createElement(Export, { graph: displayGraph([displayNode("a", 0)], 3), close: () => {} }),
+  );
+  expect(legacy).not.toContain("At least");
+  expect(legacy).not.toContain("beyond depth");
 });

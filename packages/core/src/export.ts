@@ -4,7 +4,9 @@ function label(value: string) {
   return value.replace(/[^a-zA-Z0-9_./@ -]/gu, (char) => `#${char.codePointAt(0)};`);
 }
 export function toMermaid(graph: BlastRadiusGraph) {
-  const lines = ["flowchart LR"];
+  const beyond = graph.nextHopImporterCount ?? 0;
+  const title = `At least ${beyond} more ${beyond === 1 ? "importer" : "importers"} beyond depth ${graph.maxDepth}`;
+  const lines = beyond ? ["---", `title: ${title}`, "---", "flowchart LR"] : ["flowchart LR"];
   const ids = new Map<string, string>();
   const groups = new Map<string, BlastRadiusNode[]>();
   for (const node of graph.nodes) {
@@ -32,9 +34,13 @@ export function toMermaid(graph: BlastRadiusGraph) {
   });
   return lines.join("\n");
 }
-export function toRiskSummary({ stats: s }: BlastRadiusGraph) {
+export function toRiskSummary(graph: BlastRadiusGraph) {
+  const s = graph.stats;
+  const beyond = graph.nextHopImporterCount ?? 0;
   return [
-    "| Risk summary | Count |",
+    beyond
+      ? `| Risk summary (included through depth ${graph.maxDepth}) | Count |`
+      : "| Risk summary | Count |",
     "| --- | ---: |",
     `| Changed files | ${s.hop0Count} |`,
     `| Modified exports | ${s.modifiedExportCount} |`,
@@ -42,5 +48,6 @@ export function toRiskSummary({ stats: s }: BlastRadiusGraph) {
     `| Indirect importers | ${s.hop2Count + s.hop3Count} |`,
     `| New cycles | ${s.newCycleCount} |`,
     `| Existing cycles | ${s.existingCycleCount} |`,
+    ...(beyond ? [`| More importers beyond depth ${graph.maxDepth} (at least) | ${beyond} |`] : []),
   ].join("\n");
 }

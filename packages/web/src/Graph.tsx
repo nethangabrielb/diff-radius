@@ -14,6 +14,7 @@ import {
   useViewportStore,
 } from "@xyflow/react";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { fileBeyondLabel } from "./Depth";
 import { directory, edgeKind, height, width } from "./geometry";
 import type { Layout, Topology } from "./layout";
 import { follow, type Target, type View } from "./review";
@@ -47,14 +48,15 @@ const FileNode = memo(function FileNode({ id }: { id: string }) {
   );
   if (!data) return null;
   const { file: n, marked, active, related, open } = data;
+  const cue = fileBeyondLabel(n.omittedImporterCount ?? 0, n.hop);
   return (
     <>
       <Handle type="target" position={Position.Left} />
       <button
         type="button"
         aria-pressed={active}
-        aria-label={`${n.filePath}, ${n.status}, hop ${n.hop}${marked ? ", reviewed" : ""}`}
-        title={`${n.filePath} · Hop ${n.hop} · ${n.status} · +${n.additions} −${n.deletions} · ${n.modifiedExports.length} modified exports`}
+        aria-label={`${n.filePath}, ${n.status}, hop ${n.hop}${cue ? `, ${cue}` : ""}${marked ? ", reviewed" : ""}`}
+        title={`${n.filePath} · Hop ${n.hop} · ${n.status} · +${n.additions} −${n.deletions} · ${n.modifiedExports.length} modified exports${cue ? ` · ${cue}` : ""}`}
         data-density={density}
         className={`file-card ${n.hop ? "caller" : "changed"} ${related ? "neighbor" : ""}`}
         onClick={() => open({ id: n.id })}
@@ -66,7 +68,10 @@ const FileNode = memo(function FileNode({ id }: { id: string }) {
               : n.fileName}
           </strong>
           {density !== "detail" && marked && <b className="good">✓</b>}
-          <span className="hop">Hop {n.hop}</span>
+          <span className="hop" title={cue ? cue : undefined}>
+            Hop {n.hop}
+            {cue && <span aria-hidden="true">…</span>}
+          </span>
         </span>
         <span className="path truncate">{directory(n.filePath)}</span>
         <span className="row meta">
