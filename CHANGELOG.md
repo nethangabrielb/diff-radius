@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 (2026-12-17)
+
+- See how many files the depth filter hides and reveal them in one step.
+- Find files with direct importers beyond the analysis limit. The workbench and PR exports report a lower bound on omitted impact by counting distinct importers one hop past the limit.
+- Read `nextHopImporterCount` on the graph and `omittedImporterCount` on affected nodes in `@diff-radius/core`.
+
 ## [0.1.0](https://github.com/nethangabrielb/diff-radius/releases/tag/v0.1.0) (2026-12-14)
 
 First public release of [DiffRadius on npm](https://www.npmjs.com/package/diff-radius/v/0.1.0), a local Git review workbench for TypeScript and JavaScript.

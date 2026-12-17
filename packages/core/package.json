@@ -1,6 +1,6 @@
 {
   "name": "@diff-radius/core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Analyze Git diffs, TypeScript and JavaScript import graphs, and newly introduced dependency cycles.",
   "license": "MIT",
   "author": "DiffRadius contributors",
